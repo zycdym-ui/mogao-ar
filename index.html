@@ -1,12 +1,150 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="打开相机，对准三张莫高窟信息可视化展板，观看分层 AR 动效。">
-<title>壁上入境｜莫高窟展板 AR</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#150f0c">
+<meta name="description" content="用相机识别莫高窟壁画图谱的 80 × 150 cm 展板。">
+<title>莫窥高窟｜莫高窟展板 AR</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#15100e;color:#f6e9d6;font:16px/1.55 system-ui,sans-serif}button{font:inherit;color:inherit;background:#291b15;border:1px solid #9d7150;padding:10px 15px;border-radius:4px;cursor:pointer}button:focus-visible,summary:focus-visible{outline:2px solid #f5c583;outline-offset:3px}button:disabled{opacity:.55}.start{background:#874034;border-color:#cf9f73}main{max-width:1000px;margin:auto;padding:clamp(22px,5vw,56px)}header{border-top:1px solid #9d7150;padding-top:17px}h1,h2{font-family:Songti SC,SimSun,serif;line-height:1.08}h1{margin:14px 0;font-size:clamp(54px,10vw,110px)}.eyebrow,.meta{color:#dfb88f}.intro{margin:0 0 19px}.boards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:30px}.boards figure{margin:0}.boards img{display:block;width:100%;border:1px solid #76523a}.boards figcaption{margin-top:6px;font-size:14px}.hint{color:#dabea3}.camera{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:#15100e}.camera canvas{z-index:1}.hud{position:absolute;inset:0;z-index:5;pointer-events:none;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:space-between}.top,.bottom{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.top button,.bottom button,.info{pointer-events:auto}.top output{background:#201710e8;padding:8px;border-radius:3px}.reticle{position:absolute;left:50%;top:48%;width:min(78vw,530px);aspect-ratio:1.41;transform:translate(-50%,-50%);border:1px dashed #f7d0a4b0;border-radius:7px}.info{background:#201710ed;padding:12px 16px;max-width:460px;margin-bottom:9px;border:1px solid #92674e}.info p{margin:5px 0}.info h2{margin:0;font-size:20px}[hidden]{display:none!important}a{color:#f3cc9e}
-</style></head>
-<body><main id="home"><header><span class="eyebrow">莫高窟壁画图谱 · 展板 AR</span><h1>壁上入境</h1><p class="intro">打开相机，对准任意一张展板。图形会随展板出现、展开，并跟随镜头。</p><button class="start" id="start">打开相机</button><p class="hint" id="status" aria-live="polite">尽量让整张展板进入画面。手机建议从系统浏览器打开。</p></header>
-<section class="boards" aria-label="可识别的三张展板"><figure><img src="ar/target0.webp" alt="人物壁画展板"><figcaption>人物壁画</figcaption></figure><figure><img src="ar/target1.webp" alt="动物纹样展板"><figcaption>动物纹样</figcaption></figure><figure><img src="ar/target2.webp" alt="窟顶题材展板"><figcaption>窟顶题材</figcaption></figure></section></main>
-<div id="camera" class="camera" hidden><div class="hud"><div class="top"><button id="close">关闭相机</button><output id="tracking" aria-live="polite">正在启动相机</output></div><div id="reticle" class="reticle"></div><div><div id="info" class="info" hidden><h2 id="info-title"></h2><p id="info-text"></p></div><div class="bottom" id="controls" hidden><button id="replay">重播</button><button id="detail" aria-expanded="false">查看图解</button></div></div></div></div>
+:root{color-scheme:dark;--ink:#160f0c;--paper:#f5e5d0;--muted:#cbb296;--gold:#d9b183;--red:#8c4132}
+*{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--paper);font:16px/1.55 system-ui,-apple-system,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:600;color:var(--paper);cursor:pointer;min-height:44px;padding:9px 18px;border-radius:8px;border:1px solid #ad8b6b77;background:#1b120fe8}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+#home{min-height:100vh;min-height:100dvh;display:grid;align-items:center;background:radial-gradient(ellipse at 56% 42%,#4b2b1c 0%,#21150f 39%,var(--ink) 70%)}
+.permission{width:min(100%,470px);margin:auto;padding:clamp(26px,7vw,42px)}
+.eyebrow{display:block;color:var(--gold);letter-spacing:.12em;font-size:14px;padding-top:15px;border-top:1px solid #ac80565e}
+h1,h2{font-family:Songti SC,STSong,SimSun,serif;line-height:1.08}
+h1{font-size:clamp(49px,13vw,83px);margin:13px 0 0;letter-spacing:.055em}
+.hero{display:block;width:100%;height:auto;margin:23px 0 18px;object-fit:contain;filter:drop-shadow(0 15px 19px #0008)}
+.intro{margin:0 0 17px;color:var(--paper);font-size:17px;max-width:23em}
+.start{width:100%;min-height:52px;background:var(--red);border-color:#d9ac7c80;font-size:17px}
+.hint{margin:9px 0 0;color:var(--muted);font-size:14px;min-height:22px}
+.camera{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:#100d0b}
+.camera canvas{z-index:1}
+.hud{position:absolute;inset:0;z-index:5;pointer-events:none;display:grid;grid-template-rows:auto 1fr auto}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:calc(13px + env(safe-area-inset-top)) 16px 26px;background:linear-gradient(#100b09cc,transparent)}
+.brand{display:block;color:#fff0de;font-family:Songti SC,STSong,SimSun,serif;font-size:26px;font-weight:700;letter-spacing:.08em;text-shadow:0 1px 10px black}
+.top button,.bottom button,.info{pointer-events:auto}
+#tracking{display:inline-block;color:#fff0dc;font-size:14px;text-shadow:0 1px 6px #000,0 0 9px #000}
+.reticle{position:absolute;left:50%;top:50%;width:auto;height:min(61vh,133vw);height:min(61dvh,133vw);aspect-ratio:8/15;transform:translate(-50%,-50%)}
+.reticle i{position:absolute;width:25px;height:25px;border:solid #ffdbac;border-width:0;filter:drop-shadow(0 1px 4px #2b1305)}
+.reticle i:nth-child(1){top:0;left:0;border-top-width:2px;border-left-width:2px;border-top-left-radius:7px}
+.reticle i:nth-child(2){top:0;right:0;border-top-width:2px;border-right-width:2px;border-top-right-radius:7px}
+.reticle i:nth-child(3){bottom:0;left:0;border-bottom-width:2px;border-left-width:2px;border-bottom-left-radius:7px}
+.reticle i:nth-child(4){bottom:0;right:0;border-bottom-width:2px;border-right-width:2px;border-bottom-right-radius:7px}
+.frame-caption{position:absolute;bottom:-42px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff1dc;background:#1c120dcc;padding:5px 11px;border-radius:7px;font-size:14px}
+.dock{grid-row:3;padding:20px 16px calc(15px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#120c09bb)}
+.bottom{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.info{background:#211710ed;padding:14px 16px;max-width:460px;margin:0 auto 9px;border:1px solid #92674e;border-radius:8px}
+.info h2{margin:0;font-size:21px}.info p{margin:6px 0 0;font-size:15px}
+#home{align-items:start;background:radial-gradient(ellipse at 58% 19%,#4b2b1c 0%,#21150f 39%,var(--ink) 72%)}
+.permission{width:min(100%,540px);padding-block:clamp(20px,6vw,38px) 35px}
+.hero{height:clamp(110px,34vw,185px);margin:18px 0 10px}
+.intro{font-size:16px;max-width:28em}
+.showcase,.resources{margin-top:24px;padding-top:18px;border-top:1px solid #ac80565e}
+.showcase h2,.resources h2{margin:0 0 11px;font-size:23px}
+.boards,.resource-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.boards figure{margin:0;min-width:0}
+.boards img{display:block;width:100%;aspect-ratio:1.415;object-fit:cover;border:1px solid #b78a6566;border-radius:4px}
+.boards figcaption{margin-top:6px;color:#e9d4b9;font-size:clamp(12px,3.6vw,15px)}
+.resources p{margin:-5px 0 11px;color:var(--muted);font-size:14px}
+.resource-links a{min-height:65px;display:grid;align-content:center;gap:2px;background:#211711;border:1px solid #93694f;border-radius:7px;padding:7px;text-align:center;text-decoration:none;color:var(--paper)}
+.resource-links strong{font-size:15px}
+.resource-links span{color:var(--muted);font-size:clamp(12px,3.5vw,14px)}
+.resource-links a:hover,.resource-links a:focus-visible{border-color:var(--gold);background:#43271b;outline:none}
+.dock[hidden]{display:none}
+#tracking{font-size:16px;font-weight:650}
+#reader{inset:0;margin:auto;width:min(100vw - 20px,800px);max-width:none;max-height:94dvh;background:#211610;color:var(--paper);border:1px solid #987355;border-radius:12px;padding:12px;overflow:hidden}
+#reader::backdrop{background:#0b0806dc}
+.reader-bar{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.reader-bar button{min-height:42px;padding:6px 10px}
+#reader-surface{height:min(66dvh,700px);overflow:auto;background:#0b0a08;overscroll-behavior:contain}
+#reader-image{display:block;width:100%;max-width:none;height:auto}
+#reader output{min-width:44px;text-align:center}
+
+.gesture-tip{margin:0 auto 9px;padding:7px 12px;width:fit-content;max-width:100%;color:#fff0dc;background:#211710ed;border:1px solid #92674e;border-radius:7px;text-align:center;font-size:14px}
+button[aria-pressed="true"]{background:#694033;border-color:var(--gold)}
+button:disabled{opacity:.7;cursor:wait}
+
+.wordmark{display:block;width:100%;height:auto;overflow:hidden;margin:19px 0 0}
+.permission h1{margin:0}
+#status{margin-top:11px}
+
+</style>
+</head>
+<body>
+<main id="home" hidden>
+  <div class="permission">
+    <span class="eyebrow">莫高窟壁画图谱 · 展板 AR</span>
+    <h1 aria-label="莫窥高窟">
+      <svg class="wordmark" viewBox="0 0 1480 378" width="1480" height="378" aria-hidden="true">
+        <defs>
+          <filter id="wordmark-ink" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+            <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 -20 0 19.75"/>
+          </filter>
+        </defs>
+        <image href="ar/project-wordmark.webp" width="1906" height="453" filter="url(#wordmark-ink)"/>
+      </svg>
+    </h1>
+    <img class="hero" src="ar/animal/mogao.webp" alt="" width="1400" height="754">
+    <p class="intro">对准整张 80 × 150 cm 竖版展板，观看动物纹样、人物壁画和窟顶题材依次展开。</p>
+    <button class="start" id="start">打开相机</button>
+    <p class="hint" id="status" aria-live="polite">打开相机，对准展板。图形会随之出现、展开，并跟随镜头。</p>
+    <section class="showcase" aria-labelledby="showcase-title">
+      <h2 id="showcase-title">展板专题</h2>
+      <div class="boards">
+        <figure><img src="ar/target1.webp" alt="莫高窟动物纹样展板缩略图"><figcaption>动物纹样</figcaption></figure>
+        <figure><img src="ar/target0.webp" alt="莫高窟人物壁画展板缩略图"><figcaption>人物壁画</figcaption></figure>
+        <figure><img src="ar/target2.webp" alt="莫高窟窟顶题材展板缩略图"><figcaption>窟顶题材</figcaption></figure>
+      </div>
+    </section>
+    <section class="resources" aria-labelledby="resources-title">
+      <h2 id="resources-title">抬头读窟</h2>
+      <p>数字敦煌官方入口</p>
+      <nav class="resource-links" aria-label="数字敦煌官方入口">
+        <a href="https://www.e-dunhuang.com/cave/10.0001/0001.0001.0249" target="_blank" rel="noopener noreferrer"><strong>第249窟</strong><span>官方全景</span></a>
+        <a href="https://www.e-dunhuang.com/cave/10.0001/0001.0001.0285" target="_blank" rel="noopener noreferrer"><strong>第285窟</strong><span>官方全景</span></a>
+        <a href="https://285.e-dunhuang.com/#/" target="_blank" rel="noopener noreferrer"><strong>第285窟</strong><span>虚拟漫游</span></a>
+      </nav>
+    </section>
+  </div>
+</main>
+<div id="camera" class="camera">
+  <div class="hud">
+    <div class="top">
+      <div><strong class="brand">莫窥高窟</strong><output id="tracking" aria-live="polite">正在准备相机</output></div>
+      <button id="close">返回作品页</button>
+    </div>
+    <div id="reticle" class="reticle" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><span class="frame-caption">让整张竖版展板进入取景框</span>
+    </div>
+    <div class="dock">
+      <div id="info" class="info" hidden><h2>莫高窟壁画图谱</h2><p>动物纹样、人物壁画、朝代时间线与窟顶题材依次展开。缓慢移动镜头，可以观察图层的前后距离。</p></div>
+      <p class="gesture-tip" id="gesture-tip" role="status" hidden></p>
+      <div class="bottom" id="controls" hidden><button id="gesture" aria-pressed="false">开启手势</button><button id="read-hd" type="button">高清读图</button><button id="replay">重播</button><button id="detail" aria-expanded="false" aria-controls="info">查看说明</button></div>
+    </div>
+  </div>
+</div>
+<dialog id="reader" aria-label="高清读图">
+  <div class="reader-bar">
+    <button data-topic="animals" aria-pressed="true">动物纹样</button>
+    <button data-topic="people" aria-pressed="false">人物壁画</button>
+    <button data-topic="roof" aria-pressed="false">窟顶题材</button>
+    <form method="dialog"><button>返回 AR</button></form>
+  </div>
+  <div class="reader-bar">
+    <button data-zoom="out" aria-label="缩小图像">−</button>
+    <output>100%</output>
+    <button data-zoom="in" aria-label="放大图像">＋</button>
+  </div>
+  <div id="reader-surface"><img id="reader-image" alt=""></div>
+</dialog>
+<script type="module" src="./ar/reader.mjs?v=final-board-8"></script>
+<noscript><style>#camera{display:none!important}</style><p>开启浏览器 JavaScript 后即可使用相机。</p></noscript>
 <script type="importmap">{"imports":{"three":"./ar/three.module.js","three/addons/renderers/CSS3DRenderer.js":"./ar/CSS3DRenderer.js"}}</script>
-<script type="module" src="./ar/scene.js?v=deep-black"></script></body></html>
+<script>window.addEventListener('error',event=>{if(event.target.id==='ar-module'){document.getElementById('tracking').value='相机页面加载失败，请刷新。';}},true);</script>
+<script type="module" id="ar-module" src="./ar/scene-80x150.js?v=gesture-15"></script>
+</body>
+</html>
