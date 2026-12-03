@@ -54,6 +54,9 @@ h1{font-size:clamp(49px,13vw,83px);margin:13px 0 0;letter-spacing:.055em}
 .resource-links strong{font-size:15px}
 .resource-links span{color:var(--muted);font-size:clamp(12px,3.5vw,14px)}
 .resource-links a:hover,.resource-links a:focus-visible{border-color:var(--gold);background:#43271b;outline:none}
+.resource-links .virtual-tour{background:#e5b982;border-color:#f8d9ad;color:#2b170e;box-shadow:0 2px 14px #e5b98228}
+.resource-links .virtual-tour span{color:inherit;font-weight:750}
+.resource-links .virtual-tour:hover,.resource-links .virtual-tour:focus-visible{background:#ffdbad;outline:2px solid #f8d9ad;outline-offset:2px}
 .dock[hidden]{display:none}
 #tracking{font-size:16px;font-weight:650}
 #reader{inset:0;margin:auto;width:min(100vw - 20px,800px);max-width:none;max-height:94dvh;background:#211610;color:var(--paper);border:1px solid #987355;border-radius:12px;padding:12px;overflow:hidden}
@@ -75,7 +78,7 @@ button:disabled{opacity:.7;cursor:wait}
 </style>
 </head>
 <body>
-<main id="home" hidden>
+<main id="home">
   <div class="permission">
     <span class="eyebrow">莫高窟壁画图谱 · 展板 AR</span>
     <h1 aria-label="莫窥高窟">
@@ -92,26 +95,26 @@ button:disabled{opacity:.7;cursor:wait}
     <p class="intro">对准整张 80 × 150 cm 竖版展板，观看动物纹样、人物壁画和窟顶题材依次展开。</p>
     <button class="start" id="start">打开相机</button>
     <p class="hint" id="status" aria-live="polite">打开相机，对准展板。图形会随之出现、展开，并跟随镜头。</p>
-    <section class="showcase" aria-labelledby="showcase-title">
-      <h2 id="showcase-title">展板专题</h2>
-      <div class="boards">
-        <figure><img src="ar/target1.webp" alt="莫高窟动物纹样展板缩略图"><figcaption>动物纹样</figcaption></figure>
-        <figure><img src="ar/target0.webp" alt="莫高窟人物壁画展板缩略图"><figcaption>人物壁画</figcaption></figure>
-        <figure><img src="ar/target2.webp" alt="莫高窟窟顶题材展板缩略图"><figcaption>窟顶题材</figcaption></figure>
-      </div>
-    </section>
     <section class="resources" aria-labelledby="resources-title">
       <h2 id="resources-title">抬头读窟</h2>
       <p>数字敦煌官方入口</p>
       <nav class="resource-links" aria-label="数字敦煌官方入口">
         <a href="https://www.e-dunhuang.com/cave/10.0001/0001.0001.0249" target="_blank" rel="noopener noreferrer"><strong>第249窟</strong><span>官方全景</span></a>
         <a href="https://www.e-dunhuang.com/cave/10.0001/0001.0001.0285" target="_blank" rel="noopener noreferrer"><strong>第285窟</strong><span>官方全景</span></a>
-        <a href="https://285.e-dunhuang.com/#/" target="_blank" rel="noopener noreferrer"><strong>第285窟</strong><span>虚拟漫游</span></a>
+        <a class="virtual-tour" href="https://285.e-dunhuang.com/#/" target="_blank" rel="noopener noreferrer"><strong>第285窟</strong><span>虚拟漫游 <b aria-hidden="true">↗</b></span></a>
       </nav>
+    </section>
+    <section class="showcase" aria-labelledby="showcase-title">
+      <h2 id="showcase-title">展板专题</h2>
+      <div class="boards">
+        <figure><img loading="lazy" decoding="async" src="ar/target1.webp" alt="莫高窟动物纹样展板缩略图"><figcaption>动物纹样</figcaption></figure>
+        <figure><img loading="lazy" decoding="async" src="ar/target0.webp" alt="莫高窟人物壁画展板缩略图"><figcaption>人物壁画</figcaption></figure>
+        <figure><img loading="lazy" decoding="async" src="ar/target2.webp" alt="莫高窟窟顶题材展板缩略图"><figcaption>窟顶题材</figcaption></figure>
+      </div>
     </section>
   </div>
 </main>
-<div id="camera" class="camera">
+<div id="camera" class="camera" hidden>
   <div class="hud">
     <div class="top">
       <div><strong class="brand">莫窥高窟</strong><output id="tracking" aria-live="polite">正在准备相机</output></div>
@@ -144,7 +147,22 @@ button:disabled{opacity:.7;cursor:wait}
 <script type="module" src="./ar/reader.mjs?v=final-board-8"></script>
 <noscript><style>#camera{display:none!important}</style><p>开启浏览器 JavaScript 后即可使用相机。</p></noscript>
 <script type="importmap">{"imports":{"three":"./ar/three.module.js","three/addons/renderers/CSS3DRenderer.js":"./ar/CSS3DRenderer.js"}}</script>
-<script>window.addEventListener('error',event=>{if(event.target.id==='ar-module'){document.getElementById('tracking').value='相机页面加载失败，请刷新。';}},true);</script>
-<script type="module" id="ar-module" src="./ar/scene-80x150.js?v=gesture-15"></script>
+<script type="module">
+  const start = document.getElementById('start');
+  const status = document.getElementById('status');
+  start.addEventListener('click', async () => {
+    start.disabled = true;
+    start.textContent = '正在准备相机…';
+    try {
+      const {openCamera} = await import('./ar/scene-80x150.js?v=works-1');
+      await openCamera();
+    } catch {
+      status.textContent = '相机组件加载失败，请再试一次。';
+    } finally {
+      start.disabled = false;
+      start.textContent = '打开相机';
+    }
+  });
+</script>
 </body>
 </html>
