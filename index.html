@@ -75,11 +75,6 @@ button:disabled{opacity:.7;cursor:wait}
 .permission h1{margin:0}
 #status{margin-top:11px}
 
-.top{align-items:center;padding-bottom:16px}
-#close{flex:none;white-space:nowrap}
-.diagnostics{pointer-events:auto;width:fit-content;max-width:100%;margin:0 0 6px auto;color:#fff0dc;background:#211710ed;border-radius:6px;padding:4px 8px;font-size:12px}
-.diagnostics summary{cursor:pointer}
-.diagnostics small{display:block;padding-top:4px;font-size:12px}
 </style>
 </head>
 <body>
@@ -93,10 +88,10 @@ button:disabled{opacity:.7;cursor:wait}
             <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 -20 0 19.75"/>
           </filter>
         </defs>
-        <image href="ar/home-v2-project-wordmark.webp" width="1906" height="453" filter="url(#wordmark-ink)"/>
+        <image href="ar/project-wordmark.webp" width="1906" height="453" filter="url(#wordmark-ink)"/>
       </svg>
     </h1>
-    <img class="hero" src="ar/home-v2-mogao.webp" alt="" width="1400" height="754">
+    <img class="hero" src="ar/animal/mogao.webp" alt="" width="1400" height="754">
     <p class="intro">对准整张 80 × 150 cm 竖版展板，观看动物纹样、人物壁画和窟顶题材依次展开。</p>
     <button class="start" id="start">打开相机</button>
     <p class="hint" id="status" aria-live="polite">打开相机，对准展板。图形会随之出现、展开，并跟随镜头。</p>
@@ -112,9 +107,9 @@ button:disabled{opacity:.7;cursor:wait}
     <section class="showcase" aria-labelledby="showcase-title">
       <h2 id="showcase-title">展板专题</h2>
       <div class="boards">
-        <figure><img loading="lazy" decoding="async" src="ar/home-v2-target1.webp" alt="莫高窟动物纹样展板缩略图"><figcaption>动物纹样</figcaption></figure>
-        <figure><img loading="lazy" decoding="async" src="ar/home-v2-target0.webp" alt="莫高窟人物壁画展板缩略图"><figcaption>人物壁画</figcaption></figure>
-        <figure><img loading="lazy" decoding="async" src="ar/home-v2-target2.webp" alt="莫高窟窟顶题材展板缩略图"><figcaption>窟顶题材</figcaption></figure>
+        <figure><img loading="lazy" decoding="async" src="ar/target1.webp" alt="莫高窟动物纹样展板缩略图"><figcaption>动物纹样</figcaption></figure>
+        <figure><img loading="lazy" decoding="async" src="ar/target0.webp" alt="莫高窟人物壁画展板缩略图"><figcaption>人物壁画</figcaption></figure>
+        <figure><img loading="lazy" decoding="async" src="ar/target2.webp" alt="莫高窟窟顶题材展板缩略图"><figcaption>窟顶题材</figcaption></figure>
       </div>
     </section>
   </div>
@@ -122,14 +117,13 @@ button:disabled{opacity:.7;cursor:wait}
 <div id="camera" class="camera" hidden>
   <div class="hud">
     <div class="top">
-      <div><output id="tracking" aria-live="polite">正在启动相机</output></div>
-      <button id="close">返回</button>
+      <div><strong class="brand">莫窥高窟</strong><output id="tracking" aria-live="polite">正在准备相机</output></div>
+      <button id="close">返回作品页</button>
     </div>
     <div id="reticle" class="reticle" aria-hidden="true">
       <i></i><i></i><i></i><i></i><span class="frame-caption">让整张竖版展板进入取景框</span>
     </div>
     <div class="dock">
-      <details class="diagnostics"><summary>诊断</summary><small id="startup-timing"></small></details>
       <div id="info" class="info" hidden><h2>莫高窟壁画图谱</h2><p>动物纹样、人物壁画、朝代时间线与窟顶题材依次展开。缓慢移动镜头，可以观察图层的前后距离。</p></div>
       <p class="gesture-tip" id="gesture-tip" role="status" hidden></p>
       <div class="bottom" id="controls" hidden><button id="gesture" aria-pressed="false">开启手势</button><button id="read-hd" type="button">高清读图</button><button id="replay">重播</button><button id="detail" aria-expanded="false" aria-controls="info">查看说明</button></div>
@@ -152,34 +146,20 @@ button:disabled{opacity:.7;cursor:wait}
 </dialog>
 <script type="module" src="./ar/reader.mjs?v=final-board-8"></script>
 <noscript><style>#camera{display:none!important}</style><p>开启浏览器 JavaScript 后即可使用相机。</p></noscript>
-<link rel="modulepreload" href="./ar/scene-80x150-compact.js">
-<link rel="modulepreload" href="./ar/three.module.js">
-<link rel="modulepreload" href="./ar/mindar-compat.js">
-<link rel="modulepreload" href="./ar/controller-mGt1s8dJ.js">
-<link rel="modulepreload" href="./ar/CSS3DRenderer-compat.js">
-<link rel="modulepreload" href="./ar/ui-fBadYuor.js">
+<script type="importmap">{"imports":{"three":"./ar/three.module.js","three/addons/renderers/CSS3DRenderer.js":"./ar/CSS3DRenderer.js"}}</script>
 <script type="module">
   const start = document.getElementById('start');
   const status = document.getElementById('status');
-  const sceneUrl = './ar/scene-80x150-compact.js';
+  const sceneUrl = './ar/scene-80x150.js?v=startup-1';
   // Share the same module load between the background warm-up and the button.
   let sceneLoad;
   const loadScene = () => sceneLoad ??= import(sceneUrl);
   requestAnimationFrame(() => {
-    setTimeout(() => loadScene().then(() => {
-      const target = document.createElement('link');
-      target.rel = 'preload';
-      target.as = 'fetch';
-      target.crossOrigin = 'anonymous';
-      target.href = './ar/board-final-80x150.mind?v=1';
-      document.head.append(target);
-    }).catch(() => {}), 0);
+    setTimeout(() => loadScene().catch(() => {}), 0);
   });
   start.addEventListener('click', async () => {
-    const clickedAt = performance.now();
     start.disabled = true;
-    start.textContent = '正在加载 AR 程序…';
-    status.textContent = '正在加载 AR 程序，完成后将启动相机。';
+    start.textContent = '正在准备相机…';
     let timer, progressTimer;
     try {
       const {openCamera} = await Promise.race([
@@ -193,9 +173,9 @@ button:disabled{opacity:.7;cursor:wait}
       ]);
       clearTimeout(timer);
       clearTimeout(progressTimer);
-      await openCamera({ clickedAt, programReadyAt: performance.now() });
+      await openCamera();
     } catch (error) {
-      status.textContent = error.message.includes('超时') ? error.message : 'AR 程序加载失败（相机尚未启动）。'+(error?.message ? ' 浏览器提示：'+error.message : '');
+      status.textContent = error.message.includes('超时') ? error.message : '相机组件加载失败，请刷新页面后重试。';
     } finally {
       clearTimeout(timer);
       clearTimeout(progressTimer);
