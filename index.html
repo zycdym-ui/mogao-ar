@@ -150,12 +150,20 @@ button:disabled{opacity:.7;cursor:wait}
 <script type="module">
   const start = document.getElementById('start');
   const status = document.getElementById('status');
-  const sceneUrl = './ar/scene-80x150.js?v=startup-1';
+  const sceneUrl = './ar/scene-80x150-fast.js';
   // Share the same module load between the background warm-up and the button.
   let sceneLoad;
   const loadScene = () => sceneLoad ??= import(sceneUrl);
   requestAnimationFrame(() => {
-    setTimeout(() => loadScene().catch(() => {}), 0);
+    setTimeout(() => {
+      loadScene().catch(() => {});
+      const target = document.createElement('link');
+      target.rel = 'preload';
+      target.as = 'fetch';
+      target.crossOrigin = 'anonymous';
+      target.href = './ar/board-final-80x150.mind?v=1';
+      document.head.append(target);
+    }, 0);
   });
   start.addEventListener('click', async () => {
     start.disabled = true;
