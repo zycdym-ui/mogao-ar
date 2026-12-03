@@ -117,7 +117,7 @@ button:disabled{opacity:.7;cursor:wait}
 <div id="camera" class="camera" hidden>
   <div class="hud">
     <div class="top">
-      <div><strong class="brand">莫窥高窟</strong><output id="tracking" aria-live="polite">正在准备相机</output></div>
+      <div><strong class="brand">莫窥高窟</strong><output id="tracking" aria-live="polite">正在准备相机</output><small id="startup-timing" style="display:block;color:#fff0dc;text-shadow:0 1px 6px #000"></small></div>
       <button id="close">返回作品页</button>
     </div>
     <div id="reticle" class="reticle" aria-hidden="true">
@@ -147,10 +147,16 @@ button:disabled{opacity:.7;cursor:wait}
 <script type="module" src="./ar/reader.mjs?v=final-board-8"></script>
 <noscript><style>#camera{display:none!important}</style><p>开启浏览器 JavaScript 后即可使用相机。</p></noscript>
 <script type="importmap">{"imports":{"three":"./ar/three.module.js","three/addons/renderers/CSS3DRenderer.js":"./ar/CSS3DRenderer.js"}}</script>
+<link rel="modulepreload" href="./ar/scene-80x150-timing.js">
+<link rel="modulepreload" href="./ar/three.module.js">
+<link rel="modulepreload" href="./ar/mindar-image-three.prod.js?v=startup-1">
+<link rel="modulepreload" href="./ar/controller-mGt1s8dJ.js">
+<link rel="modulepreload" href="./ar/CSS3DRenderer.js">
+<link rel="modulepreload" href="./ar/ui-fBadYuor.js">
 <script type="module">
   const start = document.getElementById('start');
   const status = document.getElementById('status');
-  const sceneUrl = './ar/scene-80x150.js?v=startup-1';
+  const sceneUrl = './ar/scene-80x150-timing.js';
   // Share the same module load between the background warm-up and the button.
   let sceneLoad;
   const loadScene = () => sceneLoad ??= import(sceneUrl);
@@ -158,8 +164,10 @@ button:disabled{opacity:.7;cursor:wait}
     setTimeout(() => loadScene().catch(() => {}), 0);
   });
   start.addEventListener('click', async () => {
+    const clickedAt = performance.now();
     start.disabled = true;
-    start.textContent = '正在准备相机…';
+    start.textContent = '正在加载 AR 程序…';
+    status.textContent = '正在加载 AR 程序，完成后将启动相机。';
     let timer, progressTimer;
     try {
       const {openCamera} = await Promise.race([
@@ -173,9 +181,9 @@ button:disabled{opacity:.7;cursor:wait}
       ]);
       clearTimeout(timer);
       clearTimeout(progressTimer);
-      await openCamera();
+      await openCamera({ clickedAt, programReadyAt: performance.now() });
     } catch (error) {
-      status.textContent = error.message.includes('超时') ? error.message : '相机组件加载失败，请刷新页面后重试。';
+      status.textContent = error.message.includes('超时') ? error.message : 'AR 程序下载或加载失败（相机尚未启动），请检查网络后刷新。';
     } finally {
       clearTimeout(timer);
       clearTimeout(progressTimer);
