@@ -150,15 +150,32 @@ button:disabled{opacity:.7;cursor:wait}
 <script type="module">
   const start = document.getElementById('start');
   const status = document.getElementById('status');
+  const sceneUrl = './ar/scene-80x150.js?v=startup-1';
+  const preload = () => {
+    const link = document.createElement('link');
+    link.rel = 'modulepreload';
+    link.href = sceneUrl;
+    document.head.append(link);
+  };
+  if ('requestIdleCallback' in window) requestIdleCallback(preload);
+  else setTimeout(preload, 500);
   start.addEventListener('click', async () => {
     start.disabled = true;
     start.textContent = '正在准备相机…';
+    let timer;
     try {
-      const {openCamera} = await import('./ar/scene-80x150.js?v=works-1');
+      const {openCamera} = await Promise.race([
+        import(sceneUrl),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('AR 组件加载超时，请检查网络后刷新重试。')), 12000);
+        })
+      ]);
+      clearTimeout(timer);
       await openCamera();
-    } catch {
-      status.textContent = '相机组件加载失败，请再试一次。';
+    } catch (error) {
+      status.textContent = error.message.includes('超时') ? error.message : '相机组件加载失败，请刷新页面后重试。';
     } finally {
+      clearTimeout(timer);
       start.disabled = false;
       start.textContent = '打开相机';
     }
