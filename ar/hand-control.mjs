@@ -28,13 +28,26 @@ export async function createHandControl() {
     baseOptions:{modelAssetPath:new URL('hand_landmarker.task',root).href,delegate:'CPU'},
     runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.45,minHandPresenceConfidence:.45,minTrackingConfidence:.5
   });
+  const frame=document.createElement('canvas');
+  const context=frame.getContext('2d');
+  let interval=95;
   let last=0, videoTime=-1, goal=resting, stopped=false;
   return {
     update(video,now,current){
-      if(!stopped&&video?.readyState>=2&&now-last>=160&&video.currentTime!==videoTime){
+      if(!stopped&&video?.videoWidth&&video.readyState>=2&&now-last>=interval&&video.currentTime!==videoTime){
         last=now;
         videoTime=video.currentTime;
-        goal=mapHands(tracker.detectForVideo(video,now).landmarks,goal);
+        const scale=Math.min(1,480/Math.max(video.videoWidth,video.videoHeight));
+        const width=Math.round(video.videoWidth*scale);
+        const height=Math.round(video.videoHeight*scale);
+        if(frame.width!==width||frame.height!==height){
+          frame.width=width;
+          frame.height=height;
+        }
+        const began=performance.now();
+        context.drawImage(video,0,0,width,height);
+        goal=mapHands(tracker.detectForVideo(frame,now).landmarks,goal);
+        interval=Math.max(95,(performance.now()-began)*3);
         if(goal.hold)goal={...goal,zoom:current.zoom,depth:current.depth};
       }
       return goal;

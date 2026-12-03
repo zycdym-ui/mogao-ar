@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MindARThree } from './mindar-image-three.prod.js';
 import { loadAnimal } from './animal-80x150.js?v=readable-6';
 import { boostType } from './readable-ink.mjs';
-import { animationTime } from './playback-clock.mjs';
+import { animationTime } from './playback-clock.mjs?v=works-1';
 
 const get=id=>document.getElementById(id);
 const cameraView=get('camera');
@@ -98,8 +98,8 @@ function moveWithHands(content,video,now){
       gestureTip.textContent='手势识别已停止，可以继续观看展板。';
     }
   }
-  content.scale.z+=(depth-content.scale.z)*.14;
-  content.scale.x+=(zoom-content.scale.x)*.14;
+  content.scale.z+=(depth-content.scale.z)*.24;
+  content.scale.x+=(zoom-content.scale.x)*.24;
   content.scale.y=content.scale.x;
 }
 
@@ -133,7 +133,7 @@ function release() {
   session=null;
 }
 
-async function openCamera() {
+export async function openCamera() {
   if(starting||session)return;
   starting=true;
   if(location.hash==='#paused')history.replaceState(null,'',location.pathname+location.search);
@@ -145,32 +145,39 @@ async function openCamera() {
     session=new MindARThree({
       container:cameraView,imageTargetSrc:new URL('board-final-80x150.mind?v=1',import.meta.url).href,
       maxTrack:1,uiLoading:'no',uiScanning:'no',uiError:'no',
-      filterMinCF:.001,filterBeta:.025,missTolerance:8
+      filterMinCF:.002,filterBeta:.035,missTolerance:8
     });
     const pixelBudget=2200000;
     const pixelRatio=Math.min(devicePixelRatio,2.35,Math.sqrt(pixelBudget/(cameraView.clientWidth*cameraView.clientHeight)));
     session.renderer.setPixelRatio(pixelRatio);
 
-    const animal=await loadAnimal(undefined,{backdropVisible:false});
+    const cameraSession=session;
+    const art=Promise.all([
+      loadAnimal(undefined,{backdropVisible:false}),
+      fetch(new URL('sequence/timeline.json?v=final-board-8',import.meta.url)).then(response=>{
+        if(!response.ok)throw Error('展板动效素材加载失败，请重试。');
+        return response.json();
+      })
+    ]).then(assets=>({assets}),error=>({error}));
+    const anchor=session.addAnchor(0);
+    await cameraSession.start();
+    if(session!==cameraSession)return;
+    const {assets,error}=await art;
+    if(error)throw error;
+    const [animal,timeline]=assets;
     animal.group.scale.setScalar(1.061313);
     animal.group.position.set(-0.027561,0.558725,.018);
     animal.group.visible=true;
-    const anchor=session.addAnchor(0);
     const background=new THREE.Mesh(new THREE.PlaneGeometry(1,ratio),new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide}));
     const content=new THREE.Group();
     anchor.group.add(background,content);
     content.add(animal.group);
-    const response=await fetch(new URL('sequence/timeline.json?v=final-board-8',import.meta.url));
-    if(!response.ok)throw Error('展板动效素材加载失败，请重试。');
-    const layers=(await response.json()).map(createPanel);
+    const layers=timeline.map(createPanel);
     const byName=new Map(layers.map(layer=>[layer.name,layer]));
     for(let i=1;i<=9;i++)attachGuide(byName.get('note-'+i),byName.get('figure-'+i),content);
     layers.forEach(({mesh})=>content.add(mesh));
     anchor.onTargetFound=()=>setTracking(true);
     anchor.onTargetLost=()=>setTracking(false);
-    const cameraSession=session;
-    await cameraSession.start();
-    if(session!==cameraSession)return;
     if(!tracked)setTracking(false);
     cameraSession.renderer.setAnimationLoop(now=>{
       animatePanels(layers,animal,now);
@@ -186,15 +193,14 @@ async function openCamera() {
     starting=false;
   }
 }
-get('start').addEventListener('click',openCamera);
-get('close').addEventListener('click',()=>{location.hash='paused';location.reload()});
+get('close').addEventListener('click',()=>{location.reload()});
 gestureButton.addEventListener('click',async()=>{
   if(handControl){stopGestures();return;}
   gestureButton.disabled=true;
   gestureTip.hidden=false;
   gestureTip.textContent='正在加载手势识别…';
   try{
-    const {createHandControl}=await import('./hand-control.mjs?v=gesture-15');
+    const {createHandControl}=await import('./hand-control.mjs?v=works-1');
     handControl=await createHandControl();
     gestureButton.textContent='关闭手势';
     gestureButton.setAttribute('aria-pressed','true');
@@ -209,9 +215,3 @@ get('detail').addEventListener('click',()=>{
   get('info').hidden=!get('info').hidden;
   get('detail').setAttribute('aria-expanded',String(!get('info').hidden));
 });
-if(location.hash==='#paused'){
-  cameraView.hidden=true;
-  get('home').hidden=false;
-}else{
-  openCamera();
-}
