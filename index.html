@@ -146,17 +146,16 @@ button:disabled{opacity:.7;cursor:wait}
 </dialog>
 <script type="module" src="./ar/reader.mjs?v=final-board-8"></script>
 <noscript><style>#camera{display:none!important}</style><p>开启浏览器 JavaScript 后即可使用相机。</p></noscript>
-<script type="importmap">{"imports":{"three":"./ar/three.module.js","three/addons/renderers/CSS3DRenderer.js":"./ar/CSS3DRenderer.js"}}</script>
-<link rel="modulepreload" href="./ar/scene-80x150-timing.js">
+<link rel="modulepreload" href="./ar/scene-80x150-compat.js">
 <link rel="modulepreload" href="./ar/three.module.js">
-<link rel="modulepreload" href="./ar/mindar-image-three.prod.js?v=startup-1">
+<link rel="modulepreload" href="./ar/mindar-compat.js">
 <link rel="modulepreload" href="./ar/controller-mGt1s8dJ.js">
-<link rel="modulepreload" href="./ar/CSS3DRenderer.js">
+<link rel="modulepreload" href="./ar/CSS3DRenderer-compat.js">
 <link rel="modulepreload" href="./ar/ui-fBadYuor.js">
 <script type="module">
   const start = document.getElementById('start');
   const status = document.getElementById('status');
-  const sceneUrl = './ar/scene-80x150-timing.js';
+  const sceneUrl = './ar/scene-80x150-compat.js';
   // Share the same module load between the background warm-up and the button.
   let sceneLoad;
   const loadScene = () => sceneLoad ??= import(sceneUrl);
@@ -183,7 +182,7 @@ button:disabled{opacity:.7;cursor:wait}
       clearTimeout(progressTimer);
       await openCamera({ clickedAt, programReadyAt: performance.now() });
     } catch (error) {
-      status.textContent = error.message.includes('超时') ? error.message : 'AR 程序下载或加载失败（相机尚未启动），请检查网络后刷新。';
+      status.textContent = error.message.includes('超时') ? error.message : 'AR 程序加载失败（相机尚未启动）。'+(error?.message ? ' 浏览器提示：'+error.message : '');
     } finally {
       clearTimeout(timer);
       clearTimeout(progressTimer);
