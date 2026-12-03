@@ -13582,8 +13582,18 @@ class Zb {
   }) {
     this.container = e, this.imageTargetSrc = t, this.maxTrack = a, this.filterMinCF = o, this.filterBeta = l, this.warmupTolerance = p, this.missTolerance = m, this.ui = new Rd({ uiLoading: r, uiScanning: n, uiError: u }), this.userDeviceId = c, this.environmentDeviceId = d, this.shouldFaceUser = !1, this.scene = new Ct(), this.cssScene = new Ct(), this.renderer = new Ti({ antialias: !0, alpha: !0 }), this.cssRenderer = new Vd({ antialias: !0 }), this.renderer.outputEncoding = Si, this.renderer.setPixelRatio(window.devicePixelRatio), this.camera = new vi(), this.anchors = [], this.renderer.domElement.style.position = "absolute", this.cssRenderer.domElement.style.position = "absolute", this.container.appendChild(this.renderer.domElement), this.container.appendChild(this.cssRenderer.domElement), window.addEventListener("resize", this.resize.bind(this));
   }
-  async start() {
-    this.ui.showLoading(), await this._startVideo(), await this._startAR();
+  async start({ signal, onVideoReady } = {}) {
+    this.ui.showLoading();
+    const target = fetch(this.imageTargetSrc, { signal }).then(response => {
+      if (!response.ok) throw new Error("展板识别文件下载失败，请检查网络后重试。");
+      return response.arrayBuffer();
+    }).then(buffer => ({ buffer }), error => ({ error }));
+    await this._startVideo(signal);
+    onVideoReady?.();
+    const { buffer, error } = await target;
+    if (error) throw error;
+    if (signal?.aborted) throw signal.reason;
+    this._startAR(buffer);
   }
   stop() {
     this.controller.stopProcessVideo(), this.video.srcObject.getTracks().forEach(function(t) {
@@ -13605,27 +13615,34 @@ class Zb {
     const a = { group: t, targetIndex: e, onTargetFound: null, onTargetLost: null, onTargetUpdate: null, css: !0, visible: !1 };
     return this.anchors.push(a), this.cssScene.add(t), a;
   }
-  _startVideo() {
-    return new Promise((e, t) => {
-      if (this.video = document.createElement("video"), this.video.setAttribute("autoplay", ""), this.video.setAttribute("muted", ""), this.video.setAttribute("playsinline", ""), this.video.style.position = "absolute", this.video.style.top = "0px", this.video.style.left = "0px", this.video.style.zIndex = "-2", this.container.appendChild(this.video), !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        this.ui.showCompatibility(), t();
-        return;
-      }
-      const a = {
-        audio: !1,
-        video: {}
-      };
-      this.shouldFaceUser ? this.userDeviceId ? a.video.deviceId = { exact: this.userDeviceId } : a.video.facingMode = "user" : this.environmentDeviceId ? a.video.deviceId = { exact: this.environmentDeviceId } : a.video.facingMode = "environment", navigator.mediaDevices.getUserMedia(a).then((r) => {
-        this.video.addEventListener("loadedmetadata", () => {
-          this.video.setAttribute("width", this.video.videoWidth), this.video.setAttribute("height", this.video.videoHeight), e();
-        }), this.video.srcObject = r;
-      }).catch((r) => {
-        console.log("getUserMedia error", r), t();
-      });
+  async _startVideo(signal) {
+    const video = this.video = document.createElement("video");
+    video.autoplay = true;
+    video.muted = true;
+    video.playsInline = true;
+    Object.assign(video.style, { position: "absolute", top: "0", left: "0", zIndex: "-2" });
+    this.container.appendChild(video);
+    const deviceId = this.shouldFaceUser ? this.userDeviceId : this.environmentDeviceId;
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: deviceId ? { deviceId: { exact: deviceId } }
+        : { facingMode: this.shouldFaceUser ? "user" : "environment" }
     });
+    if (signal?.aborted) {
+      stream.getTracks().forEach(track => track.stop());
+      throw signal.reason;
+    }
+    const ready = new Promise((resolve, reject) => {
+      video.onloadedmetadata = resolve;
+      video.onerror = () => reject(new Error("相机画面读取失败，请重试。"));
+      signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+    video.srcObject = stream;
+    await ready;
+    video.width = video.videoWidth;
+    video.height = video.videoHeight;
   }
-  _startAR() {
-    return new Promise(async (e, t) => {
+  _startAR(buffer) {
       const a = this.video;
       this.container, this.controller = new Fd({
         inputWidth: a.videoWidth,
@@ -13653,7 +13670,7 @@ class Zb {
           }
         }
       }), this.resize();
-      const { dimensions: r } = await this.controller.addImageTargets(this.imageTargetSrc);
+      const { dimensions: r } = this.controller.addImageTargetsFromBuffer(buffer);
       this.postMatrixs = [];
       for (let n = 0; n < r.length; n++) {
         const u = new Se(), o = new Qt(), l = new Se(), [p, m] = r[n];
@@ -13661,12 +13678,11 @@ class Zb {
         const c = new Te();
         c.compose(u, o, l), this.postMatrixs.push(c);
       }
-      await this.controller.dummyRun(this.video), this.ui.hideLoading(), this.ui.showScanning(), this.controller.processVideo(this.video), e();
-    });
+      this.controller.dummyRun(this.video), this.ui.hideLoading(), this.ui.showScanning(), this.controller.processVideo(this.video);
   }
   resize() {
     const { renderer: e, cssRenderer: t, camera: a, container: r, video: n } = this;
-    if (!n)
+    if (!n || !this.controller)
       return;
     this.video.setAttribute("width", this.video.videoWidth), this.video.setAttribute("height", this.video.videoHeight);
     let u, o;

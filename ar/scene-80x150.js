@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MindARThree } from './mindar-image-three.prod.js';
+import { MindARThree } from './mindar-image-three.prod.js?v=startup-1';
 import { loadAnimal } from './animal-80x150.js?v=readable-6';
 import { boostType } from './readable-ink.mjs';
 import { animationTime } from './playback-clock.mjs?v=works-1';
@@ -124,7 +124,7 @@ function setTracking(value) {
 function release() {
   stopGestures();
   session?.renderer.setAnimationLoop(null);
-  session?.controller?.stopProcessVideo();
+  session?.controller?.dispose();
   session?.video?.srcObject?.getTracks().forEach(track=>track.stop());
   session?.video?.remove();
   session?.renderer.domElement.remove();
@@ -139,7 +139,11 @@ export async function openCamera() {
   if(location.hash==='#paused')history.replaceState(null,'',location.pathname+location.search);
   get('home').hidden=true;
   cameraView.hidden=false;
-  get('tracking').value='正在准备相机';
+  get('tracking').value='正在打开相机，请允许相机访问';
+  const startup=new AbortController();
+  let message='相机启动超时，请确认已允许相机访问，或用 Safari / Chrome 打开后重试。';
+  const timeout=setTimeout(()=>startup.abort(new Error(message)),18000);
+  const aborted=new Promise((_,reject)=>startup.signal.addEventListener('abort',()=>reject(startup.signal.reason),{once:true}));
   try{
     if(!navigator.mediaDevices?.getUserMedia)throw Error('请在手机系统浏览器中打开网页并允许相机访问。');
     session=new MindARThree({
@@ -160,9 +164,15 @@ export async function openCamera() {
       })
     ]).then(assets=>({assets}),error=>({error}));
     const anchor=session.addAnchor(0);
-    await cameraSession.start();
+    await Promise.race([cameraSession.start({
+      signal:startup.signal,
+      onVideoReady(){
+        get('tracking').value='正在准备展板识别';
+        message='展板识别加载超时，请检查网络后重试。';
+      }
+    }),aborted]);
     if(session!==cameraSession)return;
-    const {assets,error}=await art;
+    const {assets,error}=await Promise.race([art,aborted]);
     if(error)throw error;
     const [animal,timeline]=assets;
     animal.group.scale.setScalar(1.061313);
@@ -178,7 +188,7 @@ export async function openCamera() {
     layers.forEach(({mesh})=>content.add(mesh));
     anchor.onTargetFound=()=>setTracking(true);
     anchor.onTargetLost=()=>setTracking(false);
-    if(!tracked)setTracking(false);
+    setTracking(anchor.visible);
     cameraSession.renderer.setAnimationLoop(now=>{
       animatePanels(layers,animal,now);
       moveWithHands(content,cameraSession.video,now);
@@ -188,8 +198,15 @@ export async function openCamera() {
     release();
     cameraView.hidden=true;
     get('home').hidden=false;
-    get('status').textContent=error?.message||'请点击「打开相机」，并允许浏览器使用相机。';
+    get('status').textContent=error?.name==='NotAllowedError'
+      ? '相机权限未开启，请在浏览器设置中允许相机，再重试。'
+      : error?.name==='NotReadableError' || error?.name==='NotFoundError'
+        ? '相机不可用，请关闭其他占用相机的应用后重试。'
+        : error?.message?.includes('WebGL')
+          ? '浏览器无法启动 AR 图形，请用手机 Safari 或 Chrome 打开后重试。'
+          : error?.message||'相机启动失败，请用手机系统浏览器重试。';
   }finally{
+    clearTimeout(timeout);
     starting=false;
   }
 }
